@@ -35,9 +35,7 @@ final readonly class Psr7Responder
      */
     public function empty(int $status = Response::HTTP_NO_CONTENT, array $headers = []): ResponseInterface
     {
-        return $this->psrHttpFactory->createResponse(
-            $this->responder->empty($status, $headers),
-        );
+        return $this->psrHttpFactory->createResponse($this->responder->empty($status, $headers));
     }
 
     /**
@@ -50,9 +48,7 @@ final readonly class Psr7Responder
      */
     public function render(string $template, array $context = [], int $status = Response::HTTP_OK, array $headers = []): ResponseInterface
     {
-        return $this->psrHttpFactory->createResponse(
-            $this->responder->render($template, $context, $status, $headers),
-        );
+        return $this->psrHttpFactory->createResponse($this->responder->render($template, $context, $status, $headers));
     }
 
     /**
@@ -62,9 +58,7 @@ final readonly class Psr7Responder
      */
     public function redirect(string $url, int $status = Response::HTTP_FOUND, array $headers = []): ResponseInterface
     {
-        return $this->psrHttpFactory->createResponse(
-            $this->responder->redirect($url, $status, $headers),
-        );
+        return $this->psrHttpFactory->createResponse($this->responder->redirect($url, $status, $headers));
     }
 
     /**
@@ -75,9 +69,7 @@ final readonly class Psr7Responder
      */
     public function route(string $route, array $parameters = [], int $status = Response::HTTP_FOUND, array $headers = []): ResponseInterface
     {
-        return $this->psrHttpFactory->createResponse(
-            $this->responder->route($route, $parameters, $status, $headers),
-        );
+        return $this->psrHttpFactory->createResponse($this->responder->route($route, $parameters, $status, $headers));
     }
 
     /**
@@ -87,9 +79,7 @@ final readonly class Psr7Responder
      */
     public function response(?string $content = '', int $status = Response::HTTP_FOUND, array $headers = []): ResponseInterface
     {
-        return $this->psrHttpFactory->createResponse(
-            $this->responder->response($content, $status, $headers),
-        );
+        return $this->psrHttpFactory->createResponse($this->responder->response($content, $status, $headers));
     }
 
     /**
@@ -100,9 +90,7 @@ final readonly class Psr7Responder
      */
     public function json(mixed $data, int $status = Response::HTTP_OK, array $headers = [], array $context = []): ResponseInterface
     {
-        return $this->psrHttpFactory->createResponse(
-            $this->responder->json($data, $status, $headers, $context),
-        );
+        return $this->psrHttpFactory->createResponse($this->responder->json($data, $status, $headers, $context));
     }
 
     /**
@@ -110,8 +98,6 @@ final readonly class Psr7Responder
      */
     public function file(\SplFileInfo|string $file, ?string $filename = null, string $disposition = ResponseHeaderBag::DISPOSITION_ATTACHMENT): ResponseInterface
     {
-        return $this->psrHttpFactory->createResponse(
-            $this->responder->file($file, $filename, $disposition),
-        );
+        return $this->psrHttpFactory->createResponse($this->responder->file($file, $filename, $disposition));
     }
 }

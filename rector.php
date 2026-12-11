@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 use Rector\CodeQuality\Rector\Attribute\SortAttributeNamedArgsRector;
 use Rector\CodeQuality\Rector\ClassMethod\LocallyCalledStaticMethodToNonStaticRector;
-use Rector\CodeQuality\Rector\FuncCall\SimplifyRegexPatternRector;
 use Rector\CodeQuality\Rector\FuncCall\SortCallLikeNamedArgsRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPublicMethodParameterRector;
 use Rector\DeadCode\Rector\MethodCall\RemoveNullArgOnNullDefaultParamRector;
-use Rector\Php81\Rector\FuncCall\NullToStrictStringFuncCallArgRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\ValueObject\PhpVersion;
 
@@ -28,13 +26,11 @@ return RectorConfig::configure()
     ->withPreparedSets(
         deadCode: true,
         codeQuality: true,
-        earlyReturn: true,
         phpunitCodeQuality: true,
     )
     ->withSkip([
         SortAttributeNamedArgsRector::class,
         SortCallLikeNamedArgsRector::class,
-        SimplifyRegexPatternRector::class, // Keep explicit regex patterns for better readability
         RemoveUnusedPublicMethodParameterRector::class => [
             __DIR__.'/src/EventListener', // Keep event args in listeners for consistency
         ],
@@ -43,5 +39,4 @@ return RectorConfig::configure()
         ],
         LocallyCalledStaticMethodToNonStaticRector::class,
         PreferPHPUnitThisCallRector::class,
-        NullToStrictStringFuncCallArgRector::class, // Avoid redundant casts when value is already a string
     ]);

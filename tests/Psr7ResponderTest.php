@@ -31,18 +31,11 @@ use Twig\Environment;
 
 final class Psr7ResponderTest extends TestCase
 {
-    private MockObject $serializer;
-    private MockObject $urlGenerator;
-    private MockObject $psrHttpFactory;
-    private Psr7Responder $psr7Responder;
+    private MockObject&PsrHttpFactory $psrHttpFactory;
 
     protected function setUp(): void
     {
-        $this->serializer = $this->createMock(SerializerInterface::class);
-        $this->urlGenerator = $this->createMock(UrlGeneratorInterface::class);
         $this->psrHttpFactory = $this->createMock(PsrHttpFactory::class);
-        $responder = new Responder($this->createMock(Environment::class), $this->urlGenerator, $this->serializer);
-        $this->psr7Responder = new Psr7Responder($responder, $this->psrHttpFactory);
     }
 
     #[Test]
@@ -51,8 +44,8 @@ final class Psr7ResponderTest extends TestCase
         $this->psrHttpFactory->expects($this->once())
             ->method('createResponse')
             ->with(self::isInstanceOf(Response::class))
-            ->willReturn($this->createMock(ResponseInterface::class));
-        $this->psr7Responder->empty();
+            ->willReturn(self::createStub(ResponseInterface::class));
+        $this->createPsr7Responder()->empty();
     }
 
     #[Test]
@@ -61,8 +54,8 @@ final class Psr7ResponderTest extends TestCase
         $this->psrHttpFactory->expects($this->once())
             ->method('createResponse')
             ->with(self::isInstanceOf(Response::class))
-            ->willReturn($this->createMock(ResponseInterface::class));
-        $this->psr7Responder->render(
+            ->willReturn(self::createStub(ResponseInterface::class));
+        $this->createPsr7Responder()->render(
             'error.html.twig',
             ['message' => 'Not Found!'],
             Response::HTTP_NOT_FOUND,
@@ -75,14 +68,15 @@ final class Psr7ResponderTest extends TestCase
         $this->psrHttpFactory->expects($this->once())
             ->method('createResponse')
             ->with(self::isInstanceOf(RedirectResponse::class))
-            ->willReturn($this->createMock(ResponseInterface::class));
-        $this->psr7Responder->redirect('/user/kpicaza');
+            ->willReturn(self::createStub(ResponseInterface::class));
+        $this->createPsr7Responder()->redirect('/user/kpicaza');
     }
 
     #[Test]
     public function route(): void
     {
-        $this->urlGenerator
+        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+        $urlGenerator
             ->expects($this->once())
             ->method('generate')
             ->with('user_profile', ['username' => 'kpicaza'])
@@ -90,8 +84,8 @@ final class Psr7ResponderTest extends TestCase
         $this->psrHttpFactory->expects($this->once())
             ->method('createResponse')
             ->with(self::isInstanceOf(RedirectResponse::class))
-            ->willReturn($this->createMock(ResponseInterface::class));
-        $this->psr7Responder->route('user_profile', [
+            ->willReturn(self::createStub(ResponseInterface::class));
+        $this->createPsr7Responder(urlGenerator: $urlGenerator)->route('user_profile', [
             'username' => 'kpicaza',
         ]);
     }
@@ -102,9 +96,9 @@ final class Psr7ResponderTest extends TestCase
         $this->psrHttpFactory->expects($this->once())
             ->method('createResponse')
             ->with(self::isInstanceOf(Response::class))
-            ->willReturn($this->createMock(ResponseInterface::class));
+            ->willReturn(self::createStub(ResponseInterface::class));
 
-        $this->psr7Responder->response('some content', Response::HTTP_OK, [
+        $this->createPsr7Responder()->response('some content', Response::HTTP_OK, [
             'Some-Header' => 'some value',
         ]);
     }
@@ -112,7 +106,8 @@ final class Psr7ResponderTest extends TestCase
     #[Test]
     public function json(): void
     {
-        $this->serializer
+        $serializer = $this->createMock(SerializerInterface::class);
+        $serializer
             ->expects($this->once())
             ->method('serialize')
             ->with(['title' => 'Hello, World!'], 'json', [
@@ -122,9 +117,9 @@ final class Psr7ResponderTest extends TestCase
         $this->psrHttpFactory->expects($this->once())
             ->method('createResponse')
             ->with(self::isInstanceOf(JsonResponse::class))
-            ->willReturn($this->createMock(ResponseInterface::class));
+            ->willReturn(self::createStub(ResponseInterface::class));
 
-        $this->psr7Responder->json(['title' => 'Hello, World!']);
+        $this->createPsr7Responder(serializer: $serializer)->json(['title' => 'Hello, World!']);
     }
 
     #[Test]
@@ -133,7 +128,20 @@ final class Psr7ResponderTest extends TestCase
         $this->psrHttpFactory->expects($this->once())
             ->method('createResponse')
             ->with(self::isInstanceOf(BinaryFileResponse::class))
-            ->willReturn($this->createMock(ResponseInterface::class));
-        $this->psr7Responder->file(__FILE__);
+            ->willReturn(self::createStub(ResponseInterface::class));
+        $this->createPsr7Responder()->file(__FILE__);
+    }
+
+    private function createPsr7Responder(
+        ?UrlGeneratorInterface $urlGenerator = null,
+        ?SerializerInterface $serializer = null,
+    ): Psr7Responder {
+        $responder = new Responder(
+            self::createStub(Environment::class),
+            $urlGenerator ?? self::createStub(UrlGeneratorInterface::class),
+            $serializer ?? self::createStub(SerializerInterface::class),
+        );
+
+        return new Psr7Responder($responder, $this->psrHttpFactory);
     }
 }

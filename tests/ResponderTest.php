@@ -16,7 +16,6 @@ namespace OskarStark\Symfony\Http\Tests;
 
 use OskarStark\Symfony\Http\Responder;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,24 +26,10 @@ use Twig\Environment;
 
 final class ResponderTest extends TestCase
 {
-    private MockObject $twig;
-    private MockObject $serializer;
-    private MockObject $urlGenerator;
-    private Responder $responder;
-
-    protected function setUp(): void
-    {
-        $this->twig = $this->createMock(Environment::class);
-        $this->serializer = $this->createMock(SerializerInterface::class);
-        $this->urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-
-        $this->responder = new Responder($this->twig, $this->urlGenerator, $this->serializer);
-    }
-
     #[Test]
     public function empty(): void
     {
-        $response = $this->responder->empty();
+        $response = $this->createResponder()->empty();
 
         self::assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode());
     }
@@ -52,7 +37,7 @@ final class ResponderTest extends TestCase
     #[Test]
     public function emptyStatus(): void
     {
-        $response = $this->responder->empty(Response::HTTP_INTERNAL_SERVER_ERROR, [
+        $response = $this->createResponder()->empty(Response::HTTP_INTERNAL_SERVER_ERROR, [
             'X-Error-Identifier' => 'XYZ',
         ]);
 
@@ -63,13 +48,14 @@ final class ResponderTest extends TestCase
     #[Test]
     public function render(): void
     {
-        $this->twig
+        $twig = $this->createMock(Environment::class);
+        $twig
             ->expects($this->once())
             ->method('render')
             ->with('error.html.twig', ['message' => 'Not Found!'])
             ->willReturn('Not Found!');
 
-        $response = $this->responder
+        $response = $this->createResponder(twig: $twig)
             ->render('error.html.twig', ['message' => 'Not Found!'], Response::HTTP_NOT_FOUND);
 
         self::assertSame('Not Found!', $response->getContent());
@@ -80,13 +66,14 @@ final class ResponderTest extends TestCase
     #[Test]
     public function renderWithContentType(): void
     {
-        $this->twig
+        $twig = $this->createMock(Environment::class);
+        $twig
             ->expects($this->once())
             ->method('render')
             ->with('content.json.twig', [])
             ->willReturn('{}');
 
-        $response = $this->responder
+        $response = $this->createResponder(twig: $twig)
             ->render('content.json.twig', [], Response::HTTP_OK, [
                 'Content-Type' => 'application/json',
             ]);
@@ -99,7 +86,7 @@ final class ResponderTest extends TestCase
     #[Test]
     public function redirect(): void
     {
-        $response = $this->responder->redirect('/user/azjezz');
+        $response = $this->createResponder()->redirect('/user/azjezz');
 
         self::assertSame('/user/azjezz', $response->headers->get('Location'));
         self::assertSame(Response::HTTP_FOUND, $response->getStatusCode());
@@ -108,7 +95,7 @@ final class ResponderTest extends TestCase
     #[Test]
     public function response(): void
     {
-        $response = $this->responder->response('some content', Response::HTTP_FORBIDDEN, [
+        $response = $this->createResponder()->response('some content', Response::HTTP_FORBIDDEN, [
             'Content-Type' => 'text/plain',
         ]);
 
@@ -120,13 +107,14 @@ final class ResponderTest extends TestCase
     #[Test]
     public function route(): void
     {
-        $this->urlGenerator
+        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+        $urlGenerator
             ->expects($this->once())
             ->method('generate')
             ->with('user_profile', ['username' => 'azjezz'])
             ->willReturn('/user/azjezz');
 
-        $response = $this->responder->route('user_profile', [
+        $response = $this->createResponder(urlGenerator: $urlGenerator)->route('user_profile', [
             'username' => 'azjezz',
         ]);
 
@@ -137,7 +125,8 @@ final class ResponderTest extends TestCase
     #[Test]
     public function json(): void
     {
-        $this->serializer
+        $serializer = $this->createMock(SerializerInterface::class);
+        $serializer
             ->expects($this->once())
             ->method('serialize')
             ->with(['title' => 'Hello, World!'], 'json', [
@@ -145,7 +134,7 @@ final class ResponderTest extends TestCase
             ])
             ->willReturn('{"title": "Hello, World!"}');
 
-        $response = $this->responder->json(['title' => 'Hello, World!']);
+        $response = $this->createResponder(serializer: $serializer)->json(['title' => 'Hello, World!']);
 
         self::assertSame('{"title": "Hello, World!"}', $response->getContent());
     }
@@ -153,7 +142,7 @@ final class ResponderTest extends TestCase
     #[Test]
     public function fileDefaultName(): void
     {
-        $response = $this->responder->file(__FILE__);
+        $response = $this->createResponder()->file(__FILE__);
 
         self::assertSame('attachment; filename=ResponderTest.php', $response->headers->get('Content-Disposition'));
     }
@@ -161,7 +150,7 @@ final class ResponderTest extends TestCase
     #[Test]
     public function fileAttachment(): void
     {
-        $response = $this->responder->file(__FILE__, 'invoice.pdf');
+        $response = $this->createResponder()->file(__FILE__, 'invoice.pdf');
 
         self::assertSame('attachment; filename=invoice.pdf', $response->headers->get('Content-Disposition'));
     }
@@ -169,8 +158,20 @@ final class ResponderTest extends TestCase
     #[Test]
     public function fileInline(): void
     {
-        $response = $this->responder->file(__FILE__, 'invoice.pdf', ResponseHeaderBag::DISPOSITION_INLINE);
+        $response = $this->createResponder()->file(__FILE__, 'invoice.pdf', ResponseHeaderBag::DISPOSITION_INLINE);
 
         self::assertSame('inline; filename=invoice.pdf', $response->headers->get('Content-Disposition'));
+    }
+
+    private function createResponder(
+        ?Environment $twig = null,
+        ?UrlGeneratorInterface $urlGenerator = null,
+        ?SerializerInterface $serializer = null,
+    ): Responder {
+        return new Responder(
+            $twig ?? self::createStub(Environment::class),
+            $urlGenerator ?? self::createStub(UrlGeneratorInterface::class),
+            $serializer ?? self::createStub(SerializerInterface::class),
+        );
     }
 }
