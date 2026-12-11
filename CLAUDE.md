@@ -62,7 +62,7 @@ Both classes provide the same methods (`render`, `json`, `file`, `redirect`, `ro
 
 ### Testing
 
-- Tests use PHPUnit 10.5 with `#[Test]` attributes
+- Tests use PHPUnit 11.5 (PHP 8.2) / 12.5 (PHP 8.3+) with `#[Test]` attributes
 - Test files mirror the source structure: `tests/ResponderTest.php` and `tests/Psr7ResponderTest.php`
 
 ## PHP Standards
